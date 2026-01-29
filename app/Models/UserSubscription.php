@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class UserSubscription extends Model
+{
+    protected $fillable = [
+        'user_id',
+        'subscription_plan_id',
+        'posts_generated',
+        'start_date',
+        'end_date',
+        'status',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'posts_generated' => 'integer',
+            'start_date' => 'date',
+            'end_date' => 'date',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPlan::class, 'subscription_plan_id');
+    }
+
+    public function canGeneratePost(): bool
+    {
+        if ($this->status !== 'active') {
+            return false;
+        }
+
+        if ($this->end_date && $this->end_date->isPast()) {
+            return false;
+        }
+
+        return $this->posts_generated < $this->plan->post_limit;
+    }
+}
